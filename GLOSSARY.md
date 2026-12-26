@@ -9,5 +9,5 @@ The place a post first appeared: WordPress, LinkedIn or Two Percent Shift.
 _Avoid_: Origin, platform, channel
 
 **Byline**:
-The name a post is credited to, kept as it was when first published. Co-authored Two Percent Shift posts are bylined "Two Percent Shift".
+The name a post is credited to, kept as it was when first published. Posts published under the business name are bylined "Two Percent Shift", whoever wrote them.
 _Avoid_: Author, writer, owner
