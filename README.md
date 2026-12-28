@@ -21,6 +21,14 @@ That post's address will be `/2027/my-new-post/`. The year comes from `date`, an
 
 - If a post has images, make a folder with that name instead. Put the text in it as `index.md`, with the images beside it.
 - Add `draft: true` under the date to keep a post off the site until it's ready.
+- For a series, add the same series name and a part number to each post. The margin then links the parts together:
+
+  ```yaml
+  params:
+    series: How to engage a software development company
+    part: 2
+  ```
+
 - A post dated in the future doesn't appear until the site is next built after that date.
 
 ## Preview

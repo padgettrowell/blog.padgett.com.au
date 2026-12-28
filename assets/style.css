@@ -51,7 +51,12 @@ article h1 { grid-column: 2; margin: 0 0 28px; font-size: clamp(32px, 6vw, 50px)
 .details { grid-column: 1; color: var(--quiet); font-size: 15px; line-height: 1.45; }
 .details p { margin: 0 0 14px; text-wrap: balance; }
 .details time, .details b { display: block; color: var(--text); font-weight: 700; }
+.series p { margin-bottom: 4px; }
+.series ol { margin: 0; padding-left: 1.3em; }
+.series li { margin-bottom: 5px; }
+.series [aria-current] { color: var(--text); font-weight: 700; }
 .body { grid-column: 2; }
+.body img { display: block; max-width: 100%; height: auto; }
 .body > :first-child, .body > .highlight:first-child pre { margin-top: 0; }
 .body h2, .body h3, .body h4 { margin: 1.9em 0 .5em; font-size: 23px; line-height: 1.25; }
 blockquote { margin: 1.6em 0; font-size: 21px; line-height: 1.45; font-weight: 600; }
@@ -64,6 +69,7 @@ blockquote { margin: 1.6em 0; font-size: 21px; line-height: 1.45; font-weight: 6
   article h1 { margin-bottom: 18px; }
   .details { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-bottom: 26px; }
   .details p { margin: 0; }
+  .series { flex-basis: 100%; margin-top: 10px; }
   .neighbours { margin-left: 0; }
 }
 

@@ -13,6 +13,7 @@ import tempfile
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urljoin
 
 REPO = Path(__file__).resolve().parent.parent
 PUBLIC = REPO / "public"
@@ -37,6 +38,26 @@ ARCHIVE = [
     ("The New Agile Leader: Paths to fulfilment for Agile Practitioners in a post agile world",
      "/2024/the-new-agile-leader/", "11 August 2024", "LinkedIn",
      r"^https://www\.linkedin\.com/pulse/new-agile-leader-paths-fulfilment-practitioners-post-world-rowell-btxuc$"),
+    ("How to engage a software development company – Part 1 – Introduction",
+     "/2012/how-to-engage-a-software-development-company-part-1-introduction/",
+     "5 October 2012", "WordPress",
+     ARCHIVED + "padgettrowell.wordpress.com/2012/10/05/how-to-engage-a-software-development-company-part-1-introduction/$"),
+    ("How to engage a software development company – Part 2 – Be ready to go to market",
+     "/2012/how-to-engage-a-software-development-company-part-2-be-ready-to-go-to-market/",
+     "5 October 2012", "WordPress",
+     ARCHIVED + "padgettrowell.wordpress.com/2012/10/05/how-to-engage-a-software-development-company-part-2-be-ready-to-go-to-market/$"),
+    ("How to engage a software development company – Part 3 – Select suppliers that play in your ball park",
+     "/2012/how-to-engage-a-software-development-company-part-3-select-suppliers-that-play-in-your-ball-park/",
+     "8 October 2012", "WordPress",
+     ARCHIVED + "padgettrowell.wordpress.com/2012/10/08/how-to-engage-a-software-development-company-part-3-select-suppliers-that-play-in-your-ball-park/$"),
+    ("How to engage a software development company – Part 4 – Understanding the software supplier’s process",
+     "/2012/how-to-engage-a-software-development-company-part-4-understanding-the-software-suppliers-process/",
+     "11 October 2012", "WordPress",
+     ARCHIVED + "padgettrowell.wordpress.com/2012/10/11/how-to-engage-a-software-development-company-part-4-understanding-the-software-suppliers-process/$"),
+    ("How to engage a software development company – Part 5 – How to specify requirements",
+     "/2012/how-to-engage-a-software-development-company-part-5-how-to-specify-requirements/",
+     "16 October 2012", "WordPress",
+     ARCHIVED + "padgettrowell.wordpress.com/2012/10/16/how-to-engage-a-software-development-company-part-5-how-to-specify-requirements/$"),
 ]
 
 
@@ -65,6 +86,7 @@ class Page(HTMLParser):
         self.text = ""
         self.links = {}  # link text -> where it goes
         self.destinations = []  # where every link goes, in order
+        self.images = []  # (file, alternative text)
         self._link = None
         self._hidden = 0
         file = site / address.strip("/") / "index.html"
@@ -79,6 +101,8 @@ class Page(HTMLParser):
         if tag == "a":
             self._link = [dict(attrs).get("href", ""), ""]
             self.destinations.append(self._link[0])
+        if tag == "img":
+            self.images.append((dict(attrs).get("src", ""), dict(attrs).get("alt", "")))
 
     def handle_endtag(self, tag):
         if tag in ("head", "script", "style"):
@@ -116,6 +140,35 @@ class PublishedSite(unittest.TestCase):
                 self.assertIn(f"Originally published on {source}", post.text)
                 self.assertRegex(post.links.get(source, ""), original)
 
+    def test_home_page_lists_the_series_as_ordinary_posts_newest_first(self):
+        series = [title for title in Page(PUBLIC, "/").links if title.startswith("How to engage")]
+        self.assertEqual([re.search(r"Part \d", title)[0] for title in series],
+                         ["Part 5", "Part 4", "Part 3", "Part 2", "Part 1"])
+
+    def test_series_post_says_which_part_it_is_and_links_to_the_others(self):
+        base = "/2012/how-to-engage-a-software-development-company-part-"
+        parts = {
+            "Introduction": base + "1-introduction/",
+            "Be ready to go to market": base + "2-be-ready-to-go-to-market/",
+            "Select suppliers that play in your ball park":
+                base + "3-select-suppliers-that-play-in-your-ball-park/",
+            "Understanding the software supplier’s process":
+                base + "4-understanding-the-software-suppliers-process/",
+            "How to specify requirements": base + "5-how-to-specify-requirements/",
+        }
+        for number, (name, address) in enumerate(parts.items(), start=1):
+            with self.subTest(name):
+                post = Page(PUBLIC, address)
+                self.assertIn(f"Part {number} of 5 " + " ".join(parts), post.text)
+                for other, where in parts.items():
+                    self.assertEqual(post.links.get(other), None if other == name else where)
+
+    def test_posts_outside_a_series_show_no_series_details(self):
+        for title, address, *_ in ARCHIVE:
+            if not title.startswith("How to engage"):
+                with self.subTest(title):
+                    self.assertNotRegex(Page(PUBLIC, address).text, r"Part \d+ of")
+
     def test_byline_shows_only_on_posts_not_credited_to_padgett(self):
         bylined = {address: re.findall(r"By Two Percent Shift|By Padgett Rowell", Page(PUBLIC, address).text)
                    for _, address, *_ in ARCHIVE}
@@ -129,6 +182,22 @@ class PublishedSite(unittest.TestCase):
                 with self.subTest(page=address, link=link):
                     self.assertNotRegex(
                         link, r"^(https?:)?//([\w-]+\.)*(padgettrowell\.wordpress\.com|twopercentshift\.coach)")
+
+    def test_links_and_images_within_the_site_all_exist(self):
+        for address in addresses(PUBLIC):
+            page = Page(PUBLIC, address)
+            for target in page.destinations + [file for file, _ in page.images]:
+                path = urljoin(address.rstrip("/") + "/", target.removeprefix(ADDRESS)).split("#")[0]
+                if path.startswith("/"):
+                    with self.subTest(page=address, target=target):
+                        file = PUBLIC / path.strip("/")
+                        self.assertTrue(file.is_file() or (file / "index.html").is_file())
+
+    def test_every_image_has_alternative_text(self):
+        for address in addresses(PUBLIC):
+            for file, alternative in Page(PUBLIC, address).images:
+                with self.subTest(page=address, image=file):
+                    self.assertTrue(alternative.strip())
 
     def test_no_page_shows_half_decoded_symbols(self):
         for address in addresses(PUBLIC):

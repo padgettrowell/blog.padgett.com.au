@@ -15,6 +15,18 @@
 {{- with .Params.source }}
 <p>Originally published on <a href="{{ or $.Params.archived $.Params.original }}">{{ . }}</a></p>
 {{- end }}
+{{- with .Params.series }}
+{{- $parts := sort (where $posts "Params.series" .) "Params.part" }}
+<nav class="series" aria-label="Series: {{ . }}">
+<p><b>Part {{ $.Params.part }} of {{ len $parts }}</b></p>
+<ol>
+{{- range $parts }}
+{{- $name := strings.TrimPrefix (printf "%s – Part %d – " .Params.series .Params.part) .Title }}
+<li>{{ if eq . $ }}<span aria-current="page">{{ $name }}</span>{{ else }}<a href="{{ .RelPermalink }}">{{ $name }}</a>{{ end }}</li>
+{{- end }}
+</ol>
+</nav>
+{{- end }}
 </div>
 <div class="body">
 {{ .Content }}
