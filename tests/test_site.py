@@ -58,6 +58,57 @@ ARCHIVE = [
      "/2012/how-to-engage-a-software-development-company-part-5-how-to-specify-requirements/",
      "16 October 2012", "WordPress",
      ARCHIVED + "padgettrowell.wordpress.com/2012/10/16/how-to-engage-a-software-development-company-part-5-how-to-specify-requirements/$"),
+    ("Wrapping up",
+     "/2010/wrapping-up/", "23 October 2010", "WordPress",
+     ARCHIVED + "padgettrowell.wordpress.com/2010/10/23/4/$"),
+    ("My name is Padgett, and I’m an Apple addict",
+     "/2011/my-name-is-padgett-and-im-an-apple-addict/", "7 February 2011", "WordPress",
+     ARCHIVED + "padgettrowell.wordpress.com/2011/02/07/my-name-is-padgett-and-im-an-apple-addict/$"),
+    ("Hello world",
+     "/2011/hello-world/", "7 February 2011", "WordPress",
+     ARCHIVED + "padgettrowell.wordpress.com/2011/02/07/hello-world-2/$"),
+    ("I cracked",
+     "/2011/i-cracked/", "23 February 2011", "WordPress",
+     ARCHIVED + "padgettrowell.wordpress.com/2011/02/23/i-cracked/$"),
+    ("Returning a DTO from a one to many relationship",
+     "/2011/returning-a-dto-from-a-one-to-many-relationship/", "27 February 2011", "WordPress",
+     ARCHIVED + "padgettrowell.wordpress.com/2011/02/27/returning-a-dto-from-a-one-to-many-relationship/$"),
+    ("MCPD Certifications",
+     "/2011/mcpd-certifications/", "27 June 2011", "WordPress",
+     ARCHIVED + "padgettrowell.wordpress.com/2011/06/27/mcpd-certifications/$"),
+    ("On switching from Apple to Android",
+     "/2012/on-switching-from-apple-to-android/", "4 August 2012", "WordPress",
+     ARCHIVED + "padgettrowell.wordpress.com/2012/08/04/on-switching-from-apple-to-android/$"),
+    ("Creating object hierarchies with LINQ",
+     "/2012/creating-object-hierarchies-with-linq/", "10 August 2012", "WordPress",
+     ARCHIVED + "padgettrowell.wordpress.com/2012/08/10/creating-object-hierarchies-with-linq/$"),
+    ("How “Just another PC” is about to change your landscape",
+     "/2012/how-just-another-pc-is-about-to-change-your-landscape/", "13 September 2012", "WordPress",
+     ARCHIVED + "padgettrowell.wordpress.com/2012/09/13/how-just-another-pc-is-about-to-change-your-landscape/$"),
+    ("Scoping for readability and automatic clean-up with IDisposable()",
+     "/2013/scoping-for-readability-and-automatic-clean-up-with-idisposable/", "12 September 2013", "WordPress",
+     ARCHIVED + "padgettrowell.wordpress.com/2013/09/12/scoping-for-readability-and-automatic-clean-up-with-idisposable/$"),
+    ("So how much will that cost?",
+     "/2013/so-how-much-will-that-cost/", "4 December 2013", "WordPress",
+     ARCHIVED + "padgettrowell.wordpress.com/2013/12/04/so-how-much-will-that-cost/$"),
+    ("Calculated Columns using IF and IN operators in Zoho Reports",
+     "/2015/calculated-columns-using-if-and-in-operators-in-zoho-reports/", "19 May 2015", "WordPress",
+     ARCHIVED + "padgettrowell.wordpress.com/2015/05/19/calculated-columns-using-if-and-in-operators-in-zoho-reports/$"),
+    ("Single or multitenant for your SaaS?",
+     "/2016/single-or-multitenant-for-your-saas/", "20 June 2016", "WordPress",
+     ARCHIVED + "padgettrowell.wordpress.com/2016/06/20/single-or-multitenant-for-your-saas/$"),
+    ("Remote working: how we do it at Two Percent Shift",
+     "/2020/remote-working-how-we-do-it-at-two-percent-shift/", "22 March 2020", "Two Percent Shift",
+     ARCHIVED + "twopercentshift.coach/2020/03/22/remote-working-how-we-do-it-at-two-percent-shift/$"),
+    ("Definition of Ready for working in an Agile way",
+     "/2020/definition-of-ready-for-working-in-an-agile-way/", "17 April 2020", "Two Percent Shift",
+     ARCHIVED + "twopercentshift.coach/2020/04/17/definition-of-ready-for-working-in-an-agile-way/$"),
+    ("The value of having a Single Pipeline of work",
+     "/2020/the-value-of-having-a-single-pipeline-of-work/", "28 August 2020", "Two Percent Shift",
+     ARCHIVED + "twopercentshift.coach/2020/08/28/the-value-of-having-a-single-pipeline-of-work/$"),
+    ("Are you renting your organisational transformation?",
+     "/2021/are-you-renting-your-organisational-transformation/", "26 March 2021", "Two Percent Shift",
+     ARCHIVED + "twopercentshift.coach/2021/03/26/are-you-renting-your-organisational-transformation/$"),
 ]
 
 
@@ -140,6 +191,12 @@ class PublishedSite(unittest.TestCase):
                 self.assertIn(f"Originally published on {source}", post.text)
                 self.assertRegex(post.links.get(source, ""), original)
 
+    def test_all_27_archive_posts_are_here_and_no_others(self):
+        found = [address for address in addresses(PUBLIC)
+                 if "Originally published on" in Page(PUBLIC, address).text]
+        self.assertEqual(len(found), 27)
+        self.assertEqual(sorted(found), sorted(address.rstrip("/") for _, address, *_ in ARCHIVE))
+
     def test_home_page_lists_the_series_as_ordinary_posts_newest_first(self):
         series = [title for title in Page(PUBLIC, "/").links if title.startswith("How to engage")]
         self.assertEqual([re.search(r"Part \d", title)[0] for title in series],
@@ -173,7 +230,9 @@ class PublishedSite(unittest.TestCase):
         bylined = {address: re.findall(r"By Two Percent Shift|By Padgett Rowell", Page(PUBLIC, address).text)
                    for _, address, *_ in ARCHIVE}
         self.assertEqual({a: b for a, b in bylined.items() if b}, {
+            "/2020/the-value-of-having-a-single-pipeline-of-work/": ["By Two Percent Shift"],
             "/2021/organisational-transformation-is-an-infinite-game/": ["By Two Percent Shift"],
+            "/2021/are-you-renting-your-organisational-transformation/": ["By Two Percent Shift"],
         })
 
     def test_nothing_links_to_the_closed_sites_except_through_the_internet_archive(self):
