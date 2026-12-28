@@ -1,4 +1,5 @@
 /public/
+/checked-site/
 /resources/
 .hugo_build.lock
 __pycache__/

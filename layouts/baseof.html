@@ -7,6 +7,8 @@
 {{- with resources.Get "style.css" | fingerprint }}
 <link rel="stylesheet" href="{{ .RelPermalink }}">
 {{- end }}
+{{- $feed := site.Home.OutputFormats.Get "rss" }}
+<link rel="alternate" type="application/rss+xml" title="{{ site.Title }}" href="{{ $feed.Permalink }}">
 </head>
 <body{{ if .IsHome }} class="home"{{ end }}>
 <header class="site-header">
@@ -17,6 +19,12 @@
 {{- else }}
 <p><a href="{{ site.Home.RelPermalink }}">{{ site.Title }}</a></p>
 {{- end }}
+<nav aria-label="Site">
+{{- with site.GetPage "/about" }}
+<a href="{{ .RelPermalink }}"{{ if eq . $ }} aria-current="page"{{ end }}>{{ .Title }}</a>
+{{- end }}
+<a href="{{ $feed.RelPermalink }}">RSS</a>
+</nav>
 </div>
 </header>
 <main class="wrap">

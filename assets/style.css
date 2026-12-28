@@ -32,10 +32,14 @@ time { font-variant-numeric: tabular-nums; }
 
 /* Header */
 .site-header { background: var(--header); color: var(--header-text); padding: 22px 0; }
-.site-header p { margin: 0; }
-.site-header a { font-size: 19px; font-weight: 800; text-decoration: none; }
-.site-header h1 { margin: 0; font-size: clamp(40px, 9vw, 84px); line-height: .98; letter-spacing: -.035em; }
-.site-header h1 + p { margin-top: 6px; font-size: 19px; }
+.site-header .wrap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 22px; }
+.site-header p { margin: 0 auto 0 0; }
+.site-header p a { font-size: 19px; font-weight: 800; text-decoration: none; }
+.site-header nav { display: flex; gap: 22px; }
+.site-header nav a { text-decoration-color: currentcolor; text-decoration-thickness: 1px; }
+.site-header nav [aria-current] { font-weight: 700; text-decoration: none; }
+.site-header h1 { flex-basis: 100%; margin: 0; font-size: clamp(40px, 9vw, 84px); line-height: .98; letter-spacing: -.035em; }
+.site-header h1 + p { font-size: 19px; }
 .home .site-header { padding: 44px 0 36px; }
 
 /* Home page: a timeline where the space between posts is the time between them */

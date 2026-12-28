@@ -6,7 +6,13 @@ timeZone: Australia/Perth
 params:
   tagline: External memory dump and occasional opinion
 
-disableKinds: [section, taxonomy, term, rss]
+disableKinds: [section, taxonomy, term]
+
+outputs:
+  home: [html, rss]
+outputFormats:
+  rss:
+    baseName: feed # the feed is at /feed.xml
 
 permalinks:
   page:

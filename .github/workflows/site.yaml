@@ -28,14 +28,14 @@ jobs:
           tar -xzf hugo.tar.gz -C hugo
           echo "$RUNNER_TEMP/hugo" >> "$GITHUB_PATH"
 
-      # The checks build the site into public/, then read it.
+      # The checks build the site into checked-site/, then read it.
       - name: Build and check the site
         run: python3 -m unittest discover tests --verbose
 
       - name: Keep the checked site for publishing
         uses: actions/upload-pages-artifact@v5
         with:
-          path: public
+          path: checked-site
 
   # Off until launch. To switch it on, set the repository variable
   # PUBLISH_SITE to true (Settings > Secrets and variables > Actions > Variables).

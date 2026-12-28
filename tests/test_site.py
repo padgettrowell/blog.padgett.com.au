@@ -2,7 +2,8 @@
 
 Run with:  python3 -m unittest discover tests
 
-The site is built into public/, which is exactly what gets published.
+The site is built into checked-site/, which is exactly what gets published.
+It isn't public/, because a running "hugo server" keeps writing its preview there.
 Only Python's standard library is used, so there is nothing to keep up to date.
 """
 
@@ -11,12 +12,14 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+import xml.etree.ElementTree as ElementTree
+from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin
 
 REPO = Path(__file__).resolve().parent.parent
-PUBLIC = REPO / "public"
+PUBLIC = REPO / "checked-site"
 ADDRESS = "https://blog.padgett.com.au"
 
 ARCHIVED = r"^https://web\.archive\.org/web/\d{14}/https://"
@@ -129,23 +132,21 @@ def build(destination, *options):
         raise AssertionError(f"Hugo could not build the site:\n{result.stdout}{result.stderr}")
 
 
-class Page(HTMLParser):
-    """A built page: its visible text and its links."""
+class Html(HTMLParser):
+    """Some HTML: its visible text, links, images and list items."""
 
-    def __init__(self, site, address):
+    def __init__(self, markup):
         super().__init__()
         self.text = ""
         self.links = {}  # link text -> where it goes
         self.destinations = []  # where every link goes, in order
         self.images = []  # (file, alternative text)
+        self.feeds = []  # feeds a browser or feed reader can find from here
         self.items = []  # text of each list item
         self._in_item = False
         self._link = None
         self._hidden = 0
-        file = site / address.strip("/") / "index.html"
-        if not file.is_file():
-            raise AssertionError(f"There is no page at {address}")
-        self.feed(file.read_text(encoding="utf-8"))
+        self.feed(markup)
         self.text = " ".join(self.text.split())
 
     def handle_starttag(self, tag, attrs):
@@ -154,6 +155,8 @@ class Page(HTMLParser):
         if tag == "a":
             self._link = [dict(attrs).get("href", ""), ""]
             self.destinations.append(self._link[0])
+        if tag == "link" and dict(attrs).get("type") == "application/rss+xml":
+            self.feeds.append((dict(attrs).get("rel"), dict(attrs).get("title"), dict(attrs).get("href")))
         if tag == "li":
             self.items.append("")
             self._in_item = True
@@ -178,6 +181,16 @@ class Page(HTMLParser):
             self.items[-1] += data
         if self._link:
             self._link[1] += data
+
+
+class Page(Html):
+    """A built page."""
+
+    def __init__(self, site, address):
+        file = site / address.strip("/") / "index.html"
+        if not file.is_file():
+            raise AssertionError(f"There is no page at {address}")
+        super().__init__(file.read_text(encoding="utf-8"))
 
 
 def addresses(site):
@@ -285,6 +298,33 @@ class PublishedSite(unittest.TestCase):
             "/2021/are-you-renting-your-organisational-transformation/": ["By Two Percent Shift"],
         })
 
+    def test_about_page_says_the_agreed_words(self):
+        about = Page(PUBLIC, "/about/")
+        self.assertTrue(about.text.endswith(
+            "About I'm Padgett Rowell. I live in Perth, Western Australia, and this is where I put things I "
+            "want to remember, along with the occasional opinion. "
+            "I started out writing software, then writing about writing software. Later I got more interested "
+            "in the people doing it, and co-founded Two Percent Shift, where I coached teams and leaders. "
+            "These days I look after technology for a not-for-profit, and I still build the odd app. "
+            "This blog began in 2010 and lives up to its name. The posts were first published in a few "
+            "different places, and I've brought them together here as I wrote them. Some of the technology is "
+            "long gone, and I've changed my mind about a few things since. "
+            "You can find me on LinkedIn and GitHub, and my apps are at padgett.com.au."), about.text)
+        self.assertEqual(about.links.get("LinkedIn"), "https://au.linkedin.com/in/padgettrowell")
+        self.assertEqual(about.links.get("GitHub"), "https://github.com/padgettrowell")
+        self.assertEqual(about.links.get("padgett.com.au"), "https://padgett.com.au")
+
+    def test_every_page_links_to_the_about_page_and_the_feed(self):
+        for address in addresses(PUBLIC):
+            with self.subTest(address):
+                page = Page(PUBLIC, address)
+                self.assertEqual(page.links.get("About"), "/about/")
+                self.assertEqual(page.links.get("RSS"), "/feed.xml")
+                self.assertEqual(page.feeds, [("alternate", "Infrequently Updated", ADDRESS + "/feed.xml")])
+
+    def test_about_page_is_not_on_the_timeline(self):
+        self.assertFalse([item for item in Page(PUBLIC, "/").items if "About" in item])
+
     def test_nothing_links_to_the_closed_sites_except_through_the_internet_archive(self):
         for address in addresses(PUBLIC):
             for link in Page(PUBLIC, address).destinations:
@@ -312,6 +352,69 @@ class PublishedSite(unittest.TestCase):
         for address in addresses(PUBLIC):
             with self.subTest(address):
                 self.assertNotRegex(Page(PUBLIC, address).text, r"&(#?\w+);")
+
+
+class Feed(unittest.TestCase):
+    """The RSS feed, read the way a feed reader reads it."""
+
+    @classmethod
+    def setUpClass(cls):
+        build(PUBLIC)
+        cls.channel = ElementTree.parse(PUBLIC / "feed.xml").getroot().find("channel")
+        cls.posts = {item.findtext("link"): item for item in cls.channel.findall("item")}
+
+    def test_has_every_post_on_the_timeline_in_the_same_order_and_nothing_else(self):
+        timeline = [ADDRESS + link for link in Page(PUBLIC, "/").destinations if re.match(r"/\d{4}/", link)]
+        self.assertGreaterEqual(len(timeline), 27)
+        self.assertEqual([item.findtext("link") for item in self.channel.findall("item")], timeline)
+
+    def test_describes_the_blog_and_each_post(self):
+        self.assertEqual(self.channel.findtext("title"), "Infrequently Updated")
+        self.assertEqual(self.channel.findtext("link"), "https://blog.padgett.com.au/")
+        self.assertEqual(self.channel.findtext("description"), "External memory dump and occasional opinion")
+        post = self.posts["https://blog.padgett.com.au/2012/how-just-another-pc-is-about-to-change-your-landscape/"]
+        self.assertEqual(post.findtext("title"), "How “Just another PC” is about to change your landscape")
+        self.assertEqual(post.findtext("pubDate"), "Thu, 13 Sep 2012 08:22:29 +0800")
+        for address, item in self.posts.items():
+            with self.subTest(address):
+                self.assertEqual(item.findtext("guid"), address)
+                self.assertTrue(item.findtext("title"))
+                parsedate_to_datetime(item.findtext("pubDate"))
+
+    def test_credits_each_post_to_its_byline_or_to_padgett(self):
+        creator = "{http://purl.org/dc/elements/1.1/}creator"
+        self.assertEqual(
+            {address: item.findtext(creator) for address, item in self.posts.items()
+             if item.findtext(creator) != "Padgett Rowell"},
+            {ADDRESS + address: "Two Percent Shift" for address in [
+                "/2020/the-value-of-having-a-single-pipeline-of-work/",
+                "/2021/organisational-transformation-is-an-infinite-game/",
+                "/2021/are-you-renting-your-organisational-transformation/",
+            ]})
+
+    def test_has_the_whole_of_each_post(self):
+        for address, item in self.posts.items():
+            with self.subTest(address):
+                words = Html(item.findtext("description")).text
+                self.assertTrue(words)
+                page = Page(PUBLIC, address.removeprefix(ADDRESS)).text
+                before, found, after = page.partition(words)
+                self.assertTrue(found, words[:200])
+                self.assertRegex(after, r"^ (After|Before) this: ")  # nothing cut off the end
+
+    def test_links_and_images_use_full_addresses_that_exist(self):
+        for address, item in self.posts.items():
+            body = Html(item.findtext("description"))
+            for target in body.destinations + [file for file, _ in body.images]:
+                with self.subTest(post=address, target=target):
+                    self.assertRegex(target, r"^https?://")
+                    if target.startswith(ADDRESS):
+                        file = PUBLIC / target.removeprefix(ADDRESS).split("#")[0].strip("/")
+                        self.assertTrue(file.is_file() or (file / "index.html").is_file())
+        pipeline = ADDRESS + "/2020/the-value-of-having-a-single-pipeline-of-work/"
+        self.assertEqual(Html(self.posts[pipeline].findtext("description")).images, [
+            (pipeline + "busy-freeway.jpg",
+             "A wide freeway beside a bay, with every lane packed with cars as far as the eye can see")])
 
 
 class NewPost(unittest.TestCase):

@@ -2,6 +2,8 @@
 
 Padgett Rowell's blog, for [blog.padgett.com.au](https://blog.padgett.com.au). It is a static site built with [Hugo](https://gohugo.io), using its own small templates and no theme.
 
+The About page is `content/about.md`. The feed, with every post in full, is at `/feed.xml`.
+
 ## Write a post
 
 Add a Markdown file to `content/posts/`, named with the date and the words you want in the address:
