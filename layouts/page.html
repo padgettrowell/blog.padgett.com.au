@@ -1,15 +1,34 @@
 {{ define "main" }}
+{{- $posts := where site.RegularPages "Section" "posts" }}
+{{- $older := $posts.Prev . }}
 <article>
 <h1>{{ .Title }}</h1>
 <div class="details">
-<p><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format "2 January 2006" }}</time></p>
+<p><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format "2 January 2006" }}</time>
+{{- with $older }}
+{{- $since := partial "time-between.html" (dict "from" .Date "to" $.Date) }}
+{{- if $since.isGap }} {{ $since.words }} after the last one{{ end }}
+{{- end }}</p>
 {{- with .Params.byline }}
-<p>By {{ . }}</p>
+<p>By <b>{{ . }}</b></p>
 {{- end }}
 {{- with .Params.source }}
 <p>Originally published on <a href="{{ or $.Params.archived $.Params.original }}">{{ . }}</a></p>
 {{- end }}
 </div>
+<div class="body">
 {{ .Content }}
+</div>
 </article>
+{{- $newer := $posts.Next . }}
+{{- if or $newer $older }}
+<nav class="neighbours" aria-label="Other posts">
+{{- with $newer }}
+<p>After this: <a href="{{ .RelPermalink }}">{{ .Title }}</a></p>
+{{- end }}
+{{- with $older }}
+<p>Before this: <a href="{{ .RelPermalink }}">{{ .Title }}</a></p>
+{{- end }}
+</nav>
+{{- end }}
 {{ end }}

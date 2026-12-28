@@ -165,5 +165,49 @@ class NewPost(unittest.TestCase):
             "Originally published", Page(self.site, "/2001/written-the-quick-way/").text)
 
 
+class PostsOverTime(unittest.TestCase):
+    """A small made-up blog, so the time between posts is known."""
+
+    @classmethod
+    def setUpClass(cls):
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        posts = Path(folder.name) / "content" / "posts"
+        posts.mkdir(parents=True)
+        cls.site = Path(folder.name) / "public"
+        for title, date in [
+            ("First", "2001-01-01"),
+            ("Second", "2001-02-20"),  # 50 days later: under three months
+            ("Third", "2001-05-21"),  # 90 days: just rounds up to three months
+            ("Fourth", "2002-06-20"),  # 395 days
+            ("Fifth", "2004-06-20"),  # 731 days
+        ]:
+            (posts / f"{date}-{title.lower()}.md").write_text(
+                f"---\ntitle: {title}\ndate: {date}\n---\n\nWords.\n", encoding="utf-8")
+        build(cls.site, "--contentDir", str(posts.parent))
+
+    def post(self, year, name):
+        return Page(self.site, f"/{year}/{name}/")
+
+    def test_post_says_how_long_it_came_after_the_last_one(self):
+        self.assertIn("21 May 2001 3 months after the last one", self.post(2001, "third").text)
+        self.assertIn("20 June 2002 1 year, 1 month after the last one", self.post(2002, "fourth").text)
+        self.assertIn("20 June 2004 2 years after the last one", self.post(2004, "fifth").text)
+
+    def test_post_says_nothing_about_time_when_there_was_no_long_gap(self):
+        self.assertNotIn("after the last one", self.post(2001, "first").text)
+        self.assertNotIn("after the last one", self.post(2001, "second").text)
+
+    def test_post_ends_with_links_to_the_posts_after_and_before_it(self):
+        post = self.post(2001, "second")
+        self.assertTrue(post.text.endswith("Words. After this: Third Before this: First"), post.text)
+        self.assertEqual(post.links["Third"], "/2001/third/")
+        self.assertEqual(post.links["First"], "/2001/first/")
+
+    def test_newest_and_oldest_posts_link_only_one_way(self):
+        self.assertTrue(self.post(2004, "fifth").text.endswith("Words. Before this: Fourth"))
+        self.assertTrue(self.post(2001, "first").text.endswith("Words. After this: Second"))
+
+
 if __name__ == "__main__":
     unittest.main()

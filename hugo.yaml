@@ -17,8 +17,10 @@ permalinks:
 frontmatter:
   publishDate: [":filename", ":default"]
 
-# Leave quotes and dashes exactly as written.
 markup:
+  highlight:
+    noClasses: false # code colours are in assets/style.css
+  # Leave quotes and dashes exactly as written.
   goldmark:
     extensions:
       typographer:

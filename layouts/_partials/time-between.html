@@ -1,0 +1,8 @@
+{{- /* The time between two dates. Returns months (whole number) and words ("3 years, 2 months").
+       Call with a dict of "from" and "to". Three months or more counts as a gap worth showing. */ -}}
+{{- $days := div (.to.Sub .from).Hours 24 -}}
+{{- $months := int (math.Round (div $days 30.44)) -}}
+{{- $words := slice -}}
+{{- with div $months 12 }}{{ $words = $words | append (printf "%d year%s" . (cond (eq . 1) "" "s")) }}{{ end -}}
+{{- with mod $months 12 }}{{ $words = $words | append (printf "%d month%s" . (cond (eq . 1) "" "s")) }}{{ end -}}
+{{- return dict "months" $months "words" (delimit $words ", ") "isGap" (ge $months 3) -}}
