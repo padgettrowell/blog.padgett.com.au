@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="{{ site.Language.Locale }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} | {{ site.Title }}{{ end }}</title>
+{{- with resources.Get "style.css" | fingerprint }}
+<link rel="stylesheet" href="{{ .RelPermalink }}">
+{{- end }}
+</head>
+<body{{ if .IsHome }} class="home"{{ end }}>
+<header class="site-header">
+<div class="wrap">
+{{- if .IsHome }}
+<h1>{{ site.Title }}</h1>
+<p>{{ site.Params.tagline }}</p>
+{{- else }}
+<p><a href="{{ site.Home.RelPermalink }}">{{ site.Title }}</a></p>
+{{- end }}
+</div>
+</header>
+<main class="wrap">
+{{- block "main" . }}{{ end }}
+</main>
+</body>
+</html>

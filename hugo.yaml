@@ -1,0 +1,18 @@
+baseURL: https://blog.padgett.com.au/
+title: Infrequently Updated
+locale: en-AU
+timeZone: Australia/Perth
+
+params:
+  tagline: External memory dump and occasional opinion
+
+disableKinds: [section, taxonomy, term, rss]
+
+permalinks:
+  page:
+    posts: /:year/:slug/
+
+# Hugo takes a post's address from its file name only if it also reads a date
+# there. Reading just the publish date keeps the post's own date and time.
+frontmatter:
+  publishDate: [":filename", ":default"]
