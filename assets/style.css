@@ -35,15 +35,29 @@ time { font-variant-numeric: tabular-nums; }
 .site-header p { margin: 0; }
 .site-header a { font-size: 19px; font-weight: 800; text-decoration: none; }
 .site-header h1 { margin: 0; font-size: clamp(40px, 9vw, 84px); line-height: .98; letter-spacing: -.035em; }
-.site-header h1 + p { margin-top: 10px; font-size: 19px; }
+.site-header h1 + p { margin-top: 6px; font-size: 19px; }
 .home .site-header { padding: 44px 0 36px; }
 
-/* Home page */
-.posts { list-style: none; margin: 0; padding: 36px 0; }
-.posts li { padding: 7px 0; }
-.posts time { display: block; color: var(--quiet); font-size: 15px; }
-.posts a { font-size: 20px; font-weight: 700; line-height: 1.3; text-decoration: none; }
-.posts a:hover { text-decoration: underline; text-decoration-color: var(--underline); text-decoration-thickness: 3px; }
+/* Home page: a timeline where the space between posts is the time between them */
+.timeline { position: relative; list-style: none; margin: 0 0 72px; padding: 36px 0 0; }
+.timeline::before { content: ""; position: absolute; left: 8.5rem; top: 0; bottom: 0; border-left: 2px solid var(--line); }
+.timeline li { position: relative; display: grid; grid-template-columns: 7.2rem minmax(0, 1fr); column-gap: 2.6rem; align-items: baseline; padding: 7px 0; }
+.timeline .post::before { content: ""; position: absolute; left: calc(8.5rem - 5px); top: 15px; width: 12px; height: 12px; border: 2px solid var(--line); border-radius: 50%; background: var(--header); }
+.timeline time { color: var(--quiet); font-size: 15px; text-align: right; }
+.timeline a { justify-self: start; font-size: 20px; font-weight: 700; line-height: 1.3; text-decoration: none; }
+.timeline a:hover { text-decoration: underline; text-decoration-color: var(--underline); text-decoration-thickness: 3px; }
+.timeline .gap { align-items: center; color: var(--quiet); font-size: 16px; }
+.timeline .gap span { grid-column: 2; }
+.timeline .gap::before { content: ""; position: absolute; left: calc(8.5rem - 1px); top: 50%; width: 4px; height: 26px; margin-top: -13px; background: var(--page); } /* breaks the line */
+
+@media (max-width: 720px) {
+  .timeline::before { left: 5px; }
+  .timeline li { display: block; padding-left: 28px; }
+  .timeline .post::before { left: 0; }
+  .timeline time { display: block; text-align: left; }
+  .timeline .gap { display: flex; }
+  .timeline .gap::before { left: 4px; }
+}
 
 /* Post page: details in the left margin, or under the title on a phone */
 article { display: grid; grid-template-columns: 11rem minmax(0, 40rem); column-gap: 3rem; padding-top: 48px; }

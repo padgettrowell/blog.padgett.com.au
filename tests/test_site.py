@@ -138,6 +138,8 @@ class Page(HTMLParser):
         self.links = {}  # link text -> where it goes
         self.destinations = []  # where every link goes, in order
         self.images = []  # (file, alternative text)
+        self.items = []  # text of each list item
+        self._in_item = False
         self._link = None
         self._hidden = 0
         file = site / address.strip("/") / "index.html"
@@ -152,12 +154,17 @@ class Page(HTMLParser):
         if tag == "a":
             self._link = [dict(attrs).get("href", ""), ""]
             self.destinations.append(self._link[0])
+        if tag == "li":
+            self.items.append("")
+            self._in_item = True
         if tag == "img":
             self.images.append((dict(attrs).get("src", ""), dict(attrs).get("alt", "")))
 
     def handle_endtag(self, tag):
         if tag in ("head", "script", "style"):
             self._hidden -= 1
+        if tag == "li":
+            self._in_item = False
         if tag == "a" and self._link:
             href, text = self._link
             self.links[" ".join(text.split())] = href.removeprefix(ADDRESS)
@@ -167,6 +174,8 @@ class Page(HTMLParser):
         if self._hidden:
             return
         self.text += data
+        if self._in_item:
+            self.items[-1] += data
         if self._link:
             self._link[1] += data
 
@@ -197,10 +206,51 @@ class PublishedSite(unittest.TestCase):
         self.assertEqual(len(found), 27)
         self.assertEqual(sorted(found), sorted(address.rstrip("/") for _, address, *_ in ARCHIVE))
 
-    def test_home_page_lists_the_series_as_ordinary_posts_newest_first(self):
-        series = [title for title in Page(PUBLIC, "/").links if title.startswith("How to engage")]
-        self.assertEqual([re.search(r"Part \d", title)[0] for title in series],
-                         ["Part 5", "Part 4", "Part 3", "Part 2", "Part 1"])
+    def test_home_page_lists_the_archive_newest_first_with_its_gaps(self):
+        archive = [
+            "11 Aug 2024 The New Agile Leader: Paths to fulfilment for Agile Practitioners in a post agile world",
+            "Nothing for 3 years, 5 months",
+            "26 Mar 2021 Are you renting your organisational transformation?",
+            "27 Jan 2021 Organisational Transformation is an infinite game",
+            "Nothing for 5 months",
+            "28 Aug 2020 The value of having a Single Pipeline of work",
+            "Nothing for 4 months",
+            "17 Apr 2020 Definition of Ready for working in an Agile way",
+            "22 Mar 2020 Remote working: how we do it at Two Percent Shift",
+            "Nothing for 3 years, 2 months",
+            "30 Jan 2017 Software is Defining Business",
+            "Nothing for 7 months",
+            "5 July 2016 Opinionated Software",
+            "20 June 2016 Single or multitenant for your SaaS?",
+            "Nothing for 1 year, 1 month",
+            "19 May 2015 Calculated Columns using IF and IN operators in Zoho Reports",
+            "Nothing for 1 year, 5 months",
+            "4 Dec 2013 So how much will that cost?",
+            "Nothing for 3 months",
+            "12 Sept 2013 Scoping for readability and automatic clean-up with IDisposable()",
+            "Nothing for 11 months",
+            "16 Oct 2012 How to engage a software development company – Part 5 – How to specify requirements",
+            "11 Oct 2012 How to engage a software development company – Part 4 – Understanding the software supplier’s process",
+            "8 Oct 2012 How to engage a software development company – Part 3 – Select suppliers that play in your ball park",
+            "5 Oct 2012 How to engage a software development company – Part 2 – Be ready to go to market",
+            "5 Oct 2012 How to engage a software development company – Part 1 – Introduction",
+            "13 Sept 2012 How “Just another PC” is about to change your landscape",
+            "10 Aug 2012 Creating object hierarchies with LINQ",
+            "4 Aug 2012 On switching from Apple to Android",
+            "Nothing for 1 year, 1 month",
+            "30 June 2011 Many to One relationships with PetaPoco",
+            "27 June 2011 MCPD Certifications",
+            "Nothing for 4 months",
+            "27 Feb 2011 Returning a DTO from a one to many relationship",
+            "23 Feb 2011 I cracked",
+            "7 Feb 2011 Hello world",
+            "7 Feb 2011 My name is Padgett, and I’m an Apple addict",
+            "Nothing for 4 months",
+            "23 Oct 2010 Wrapping up",
+        ]
+        items = Page(PUBLIC, "/").items
+        self.assertEqual(items[-len(archive):], archive)  # newer posts go above these
+        self.assertNotIn("Nothing for", items[0])
 
     def test_series_post_says_which_part_it_is_and_links_to_the_others(self):
         base = "/2012/how-to-engage-a-software-development-company-part-"
@@ -313,6 +363,17 @@ class PostsOverTime(unittest.TestCase):
             (posts / f"{date}-{title.lower()}.md").write_text(
                 f"---\ntitle: {title}\ndate: {date}\n---\n\nWords.\n", encoding="utf-8")
         build(cls.site, "--contentDir", str(posts.parent))
+
+    def test_home_page_shows_each_long_gap_between_the_posts_on_either_side(self):
+        self.assertTrue(Page(self.site, "/").text.endswith(
+            "20 June 2004 Fifth "
+            "Nothing for 2 years "
+            "20 June 2002 Fourth "
+            "Nothing for 1 year, 1 month "
+            "21 May 2001 Third "
+            "Nothing for 3 months "
+            "20 Feb 2001 Second "
+            "1 Jan 2001 First"), Page(self.site, "/").text)
 
     def post(self, year, name):
         return Page(self.site, f"/{year}/{name}/")
