@@ -16,3 +16,10 @@ permalinks:
 # there. Reading just the publish date keeps the post's own date and time.
 frontmatter:
   publishDate: [":filename", ":default"]
+
+# Leave quotes and dashes exactly as written.
+markup:
+  goldmark:
+    extensions:
+      typographer:
+        disable: true

@@ -18,6 +18,27 @@ REPO = Path(__file__).resolve().parent.parent
 PUBLIC = REPO / "public"
 ADDRESS = "https://blog.padgett.com.au"
 
+ARCHIVED = r"^https://web\.archive\.org/web/\d{14}/https://"
+
+# Every post brought over from somewhere else:
+# title, address, date, source, and where "Originally published on" goes
+ARCHIVE = [
+    ("Opinionated Software", "/2016/opinionated-software/", "5 July 2016", "WordPress",
+     ARCHIVED + "padgettrowell.wordpress.com/2016/07/05/opinionated-software/$"),
+    ("Software is Defining Business", "/2017/software-is-defining-business/", "30 January 2017",
+     "WordPress",
+     ARCHIVED + "padgettrowell.wordpress.com/2017/01/30/software-is-defining-businesess/$"),
+    ("Many to One relationships with PetaPoco", "/2011/many-to-one-relationships-with-petapoco/",
+     "30 June 2011", "WordPress",
+     ARCHIVED + "padgettrowell.wordpress.com/2011/06/30/many-to-one-relationships-with-petapoco/$"),
+    ("Organisational Transformation is an infinite game",
+     "/2021/organisational-transformation-is-an-infinite-game/", "27 January 2021", "Two Percent Shift",
+     ARCHIVED + "twopercentshift.coach/2021/01/27/organisational-transformation-is-an-infinite-game/$"),
+    ("The New Agile Leader: Paths to fulfilment for Agile Practitioners in a post agile world",
+     "/2024/the-new-agile-leader/", "11 August 2024", "LinkedIn",
+     r"^https://www\.linkedin\.com/pulse/new-agile-leader-paths-fulfilment-practitioners-post-world-rowell-btxuc$"),
+]
+
 
 def setUpModule():
     """Every machine must build with the same Hugo, the one in .hugo-version."""
@@ -43,6 +64,7 @@ class Page(HTMLParser):
         super().__init__()
         self.text = ""
         self.links = {}  # link text -> where it goes
+        self.destinations = []  # where every link goes, in order
         self._link = None
         self._hidden = 0
         file = site / address.strip("/") / "index.html"
@@ -56,6 +78,7 @@ class Page(HTMLParser):
             self._hidden += 1
         if tag == "a":
             self._link = [dict(attrs).get("href", ""), ""]
+            self.destinations.append(self._link[0])
 
     def handle_endtag(self, tag):
         if tag in ("head", "script", "style"):
@@ -73,28 +96,44 @@ class Page(HTMLParser):
             self._link[1] += data
 
 
+def addresses(site):
+    """The address of every page on a built site."""
+    return ["/" + str(file.parent.relative_to(site)).strip(".") for file in site.rglob("index.html")]
+
+
 class PublishedSite(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         build(PUBLIC)
 
-    def test_home_page_links_to_the_post_at_its_address(self):
+    def test_each_archive_post_is_at_its_address_with_its_date_and_source(self):
         home = Page(PUBLIC, "/")
-        self.assertEqual(home.links.get("Opinionated Software"), "/2016/opinionated-software/")
+        for title, address, date, source, original in ARCHIVE:
+            with self.subTest(title):
+                self.assertEqual(home.links.get(title), address)
+                post = Page(PUBLIC, address)
+                self.assertIn(f"{title} {date}", post.text)
+                self.assertIn(f"Originally published on {source}", post.text)
+                self.assertRegex(post.links.get(source, ""), original)
 
-        post = Page(PUBLIC, "/2016/opinionated-software/")
-        self.assertIn("Opinionated Software", post.text)
-        self.assertIn("5 July 2016", post.text)
-        self.assertIn("is it more economical to change my processes, or change the software?", post.text)
+    def test_byline_shows_only_on_posts_not_credited_to_padgett(self):
+        bylined = {address: re.findall(r"By Two Percent Shift|By Padgett Rowell", Page(PUBLIC, address).text)
+                   for _, address, *_ in ARCHIVE}
+        self.assertEqual({a: b for a, b in bylined.items() if b}, {
+            "/2021/organisational-transformation-is-an-infinite-game/": ["By Two Percent Shift"],
+        })
 
-    def test_imported_post_says_where_it_was_first_published(self):
-        post = Page(PUBLIC, "/2016/opinionated-software/")
-        self.assertIn("Originally published on WordPress", post.text)
-        self.assertRegex(
-            post.links.get("WordPress", ""),
-            r"^https://web\.archive\.org/web/\d{14}/"
-            r"https?://padgettrowell\.wordpress\.com/2016/07/05/opinionated-software/$",
-        )
+    def test_nothing_links_to_the_closed_sites_except_through_the_internet_archive(self):
+        for address in addresses(PUBLIC):
+            for link in Page(PUBLIC, address).destinations:
+                with self.subTest(page=address, link=link):
+                    self.assertNotRegex(
+                        link, r"^(https?:)?//([\w-]+\.)*(padgettrowell\.wordpress\.com|twopercentshift\.coach)")
+
+    def test_no_page_shows_half_decoded_symbols(self):
+        for address in addresses(PUBLIC):
+            with self.subTest(address):
+                self.assertNotRegex(Page(PUBLIC, address).text, r"&(#?\w+);")
 
 
 class NewPost(unittest.TestCase):
