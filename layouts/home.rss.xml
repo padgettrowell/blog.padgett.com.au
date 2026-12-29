@@ -16,7 +16,7 @@
 <title>{{ .Title }}</title>
 <link>{{ .Permalink }}</link>
 <guid>{{ .Permalink }}</guid>
-<pubDate>{{ .Date.Format $date }}</pubDate>
+<pubDate>{{ .Date.Format $date | safeHTML }}</pubDate>
 <dc:creator>{{ or .Params.byline "Padgett Rowell" }}</dc:creator>
 <description>{{ .Content | transform.XMLEscape | safeHTML }}</description>
 </item>

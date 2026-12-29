@@ -381,6 +381,11 @@ class Feed(unittest.TestCase):
                 self.assertTrue(item.findtext("title"))
                 parsedate_to_datetime(item.findtext("pubDate"))
 
+    def test_writes_dates_without_character_codes(self):
+        # XML allows &#43; for a plus sign, but not every feed reader copes with it.
+        self.assertIn("<pubDate>Sun, 11 Aug 2024 07:58:00 +0800</pubDate>",
+                      (PUBLIC / "feed.xml").read_text(encoding="utf-8"))
+
     def test_credits_each_post_to_its_byline_or_to_padgett(self):
         creator = "{http://purl.org/dc/elements/1.1/}creator"
         self.assertEqual(
