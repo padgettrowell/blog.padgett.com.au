@@ -79,4 +79,4 @@ public class Track
 }
 ```
 
-Got comments? Tweet me [@padgettrowell](http://twitter.com/padgettrowell)
+Got comments? Tweet me [@padgettrowell](https://twitter.com/padgettrowell)

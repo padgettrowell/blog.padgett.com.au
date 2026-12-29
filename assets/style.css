@@ -79,6 +79,7 @@ article h1 { grid-column: 2; margin: 0 0 28px; font-size: clamp(32px, 6vw, 50px)
 .body h2, .body h3, .body h4 { margin: 1.9em 0 .5em; font-size: 23px; line-height: 1.25; }
 blockquote { margin: 1.6em 0; font-size: 21px; line-height: 1.45; font-weight: 600; }
 
+article:last-child { padding-bottom: 72px; } /* About has no links below it */
 .neighbours { max-width: 40rem; margin: 56px 0 72px 14rem; padding-top: 18px; border-top: 2px solid var(--line); }
 .neighbours p { margin: 0 0 8px; }
 

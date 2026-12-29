@@ -26,4 +26,4 @@ But I’m just not sure how much of my free time I’m willing to spend doing so
 
 So this is me testing the water. I’m going to blog as often as I feel able to. I’m going to write mostly about software and information technology, but I might slip in a post or two about my other passions (namely anything with an engine) – I haven’t decided yet. I’d love to get feedback. I’ll certainly read any and all comments, but I may not always reply, so please don’t be offended if I don’t respond to yours .
 
-I also occasionally tweet, though usually only in response to abuse from my co-workers. You can find me on [twitter.com/padgettrowell](http://twitter.com/padgettrowell)
+I also occasionally tweet, though usually only in response to abuse from my co-workers. You can find me on [twitter.com/padgettrowell](https://twitter.com/padgettrowell)
